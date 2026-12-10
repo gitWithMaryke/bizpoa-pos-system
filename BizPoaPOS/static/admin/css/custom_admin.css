@@ -1,0 +1,208 @@
+/* BizPoa POS Django Admin Theme — Exact Navy (#0B2239), White (#FFFFFF), Teal (#0D9488) */
+:root,
+html[data-theme="light"],
+html[data-theme="dark"],
+html[data-theme="auto"] {
+  --bizpoa-navy: #0B2239;
+  --bizpoa-navy-dark: #071829;
+  --bizpoa-teal: #0D9488;
+  --bizpoa-teal-hover: #0F766E;
+  --bizpoa-teal-soft: #CCFBF1;
+  --bizpoa-bg: #F4F7FA;
+  --bizpoa-surface: #FFFFFF;
+  --bizpoa-border: #E2E8F0;
+  --bizpoa-text: #0F172A;
+  --bizpoa-muted: #64748B;
+
+  /* Override Django 5 Admin CSS variables */
+  --primary: #0B2239;
+  --secondary: #0D9488;
+  --accent: #14B8A6;
+  --primary-fg: #FFFFFF;
+  --body-fg: #0F172A;
+  --body-bg: #F4F7FA;
+  --body-quiet-color: #64748B;
+  --body-loud-color: #0F172A;
+  --header-color: #FFFFFF;
+  --header-bg: #0B2239;
+  --header-link-color: #FFFFFF;
+  --breadcrumbs-fg: #FFFFFF;
+  --breadcrumbs-bg: #0D9488;
+  --breadcrumbs-link-fg: #FFFFFF;
+  --link-fg: #0D9488;
+  --link-hover-color: #0F766E;
+  --link-selected-fg: #0F766E;
+  --hairline-color: #E2E8F0;
+  --border-color: #CBD5E1;
+  --darkened-bg: #F8FAFC;
+  --selected-bg: #CCFBF1;
+  --selected-row: #F0FDFA;
+  --button-fg: #FFFFFF;
+  --button-bg: #0D9488;
+  --button-hover-bg: #0F766E;
+  --default-button-bg: #0B2239;
+  --default-button-hover-bg: #071829;
+  --close-button-bg: #64748B;
+  --close-button-hover-bg: #475569;
+  --delete-button-bg: #DC2626;
+  --delete-button-hover-bg: #B91C1C;
+  --object-tools-fg: #FFFFFF;
+  --object-tools-bg: #0D9488;
+  --object-tools-hover-bg: #0F766E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #0B2239;
+    --secondary: #0D9488;
+    --accent: #14B8A6;
+    --primary-fg: #FFFFFF;
+    --body-fg: #0F172A;
+    --body-bg: #F4F7FA;
+    --header-color: #FFFFFF;
+    --header-bg: #0B2239;
+    --breadcrumbs-bg: #0D9488;
+    --darkened-bg: #F8FAFC;
+    --selected-bg: #CCFBF1;
+    --selected-row: #F0FDFA;
+    --button-bg: #0D9488;
+    --default-button-bg: #0B2239;
+  }
+}
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #F4F7FA !important;
+  color: #0F172A !important;
+}
+
+#header {
+  background: linear-gradient(135deg, #0B2239 0%, #0E2F4F 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 3px solid #0D9488 !important;
+  padding: 14px 28px;
+}
+
+#header h1, #header h1 a {
+  font-weight: 700;
+  color: #FFFFFF !important;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+#header #branding h1:before {
+  content: "🛒 ";
+  margin-right: 6px;
+}
+
+#user-tools, #user-tools a {
+  color: #E2E8F0 !important;
+}
+
+div.breadcrumbs {
+  background: #0D9488 !important;
+  color: #FFFFFF !important;
+  border-bottom: 1px solid #0F766E;
+  font-weight: 500;
+}
+
+div.breadcrumbs a {
+  color: #FFFFFF !important;
+  font-weight: 600;
+}
+
+.module,
+#changelist-filter,
+.inline-group .tabular,
+.login #container {
+  background: #FFFFFF !important;
+  border-radius: 12px !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+  overflow: hidden;
+}
+
+.module h2,
+.module caption,
+.inline-group h2,
+#changelist-filter h2,
+.login #header {
+  background: #0B2239 !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  padding: 10px 14px;
+}
+
+.module caption a {
+  color: #FFFFFF !important;
+}
+
+a:link, a:visited {
+  color: #0D9488;
+}
+
+a:hover {
+  color: #0F766E;
+}
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button, .object-tools a {
+  background: #0D9488 !important;
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  border: none !important;
+}
+
+.button:hover, input[type=submit]:hover, input[type=button]:hover, .submit-row input:hover, a.button:hover, .object-tools a:hover {
+  background: #0F766E !important;
+}
+
+.button.default, input[type=submit].default, .submit-row input.default {
+  background: #0B2239 !important;
+}
+
+.button.default:hover, input[type=submit].default:hover, .submit-row input.default:hover {
+  background: #0D9488 !important;
+}
+
+#nav-sidebar {
+  background: #0B2239 !important;
+  border-right: 1px solid #071829 !important;
+}
+
+#nav-sidebar .module {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#nav-sidebar .module th,
+#nav-sidebar .module caption {
+  background: #071829 !important;
+  color: #CCFBF1 !important;
+}
+
+#nav-sidebar tr,
+#nav-sidebar td,
+#nav-sidebar th {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+#nav-sidebar a {
+  color: #CBD5E1 !important;
+}
+
+#nav-sidebar .current-model {
+  background: #0D9488 !important;
+  border-radius: 8px;
+}
+
+#nav-sidebar .current-model a {
+  color: #FFFFFF !important;
+  font-weight: 700;
+}
+
+.theme-toggle {
+  display: none !important;
+}

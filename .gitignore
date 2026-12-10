@@ -1,0 +1,25 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+db.sqlite3
+BizPoaPOS/media/
+BizPoaPOS/staticfiles/
+
+# Environment variables
+.env
+BizPoaPOS/.env
+bizpoa-frontend/.env
+
+# Node / React / Vite
+node_modules/
+bizpoa-frontend/dist/
+npm-debug.log*
+
+# IDEs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
