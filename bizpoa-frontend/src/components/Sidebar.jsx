@@ -1,9 +1,9 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { usePos } from '../context/PosContext';
 
-function Sidebar({ isOpen, onClose, onOpenLogin }) {
+function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
-  const { lowStockCount, user, logout } = usePos();
+  const { lowStockCount, logout } = usePos();
 
   const navItems = [
     { to: '/dashboard', icon: 'bi-house-door-fill', label: 'Dashboard' },
@@ -26,7 +26,6 @@ function Sidebar({ isOpen, onClose, onOpenLogin }) {
     <>
       {isOpen && <div className="bizpoa-sidebar-backdrop d-sm-none" onClick={onClose} />}
       <aside className={`bizpoa-sidebar no-print ${isOpen ? 'open' : ''}`} aria-label="Sidebar Navigation">
-        {/* Brand Header — No paybill detail below BizPoa POS */}
         <div className="bizpoa-brand">
           <div className="bizpoa-brand-icon">
             <i className="bi bi-cart3" />
@@ -42,7 +41,6 @@ function Sidebar({ isOpen, onClose, onOpenLogin }) {
           </button>
         </div>
 
-        {/* Navigation Links matching exact attached images */}
         <nav className="bizpoa-nav-list">
           {navItems.map((item) => {
             const customActive = item.matchPaths
@@ -78,16 +76,12 @@ function Sidebar({ isOpen, onClose, onOpenLogin }) {
             className="bizpoa-nav-item mt-1"
             onClick={() => {
               onClose?.();
-              if (user) {
-                logout();
-              } else {
-                onOpenLogin?.();
-              }
+              logout();
             }}
           >
             <span className="d-flex align-items-center gap-2">
               <i className="bi bi-box-arrow-left" />
-              <span>{user ? 'Logout' : 'Logout'}</span>
+              <span>Logout</span>
             </span>
           </button>
         </nav>

@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { usePos } from '../context/PosContext';
 
-function Topbar({ onToggleSidebar, showLoginModal, setShowLoginModal }) {
+function Topbar({ onToggleSidebar }) {
   const {
     settings,
+    shops,
+    activeShopId,
+    switchShop,
     user,
-    login,
     logout,
     activeShift,
     setActiveShift,
@@ -17,23 +19,27 @@ function Topbar({ onToggleSidebar, showLoginModal, setShowLoginModal }) {
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showShopMenu, setShowShopMenu] = useState(false);
   const [showShiftModal, setShowShiftModal] = useState(false);
-  const [cashierName, setCashierName] = useState('admin');
+  const [cashierName, setCashierName] = useState(user?.username || 'admin');
   const [cashAmount, setCashAmount] = useState('0');
   const [savingShift, setSavingShift] = useState(false);
 
-  const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
-  const [loggingIn, setLoggingIn] = useState(false);
-
-  const displayName = user?.username || 'Mary';
+  const displayName = user?.username || 'Shopkeeper';
   const initials = displayName
     .split(/\s+/)
     .map((p) => p[0])
     .join('')
     .toUpperCase()
     .slice(0, 2) || 'BP';
+
+  const backendAdminUrl = (api.defaults.baseURL || 'http://127.0.0.1:8000/api/').replace(/\/api\/?$/, '/admin/');
+
+  const roleLabel = user?.is_superuser
+    ? 'Super Admin'
+    : user?.is_staff
+    ? 'Shop Manager'
+    : 'Cashier';
 
   const handleShiftSubmit = async (e) => {
     e.preventDefault();
@@ -58,22 +64,6 @@ function Topbar({ onToggleSidebar, showLoginModal, setShowLoginModal }) {
     }
   };
 
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
-    setLoggingIn(true);
-    setLoginError('');
-    try {
-      await login(loginUsername, loginPassword);
-      setShowLoginModal(false);
-      setLoginUsername('');
-      setLoginPassword('');
-    } catch (err) {
-      setLoginError(err.response?.data?.detail || 'Invalid username or password.');
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
   return (
     <>
       <header className="bizpoa-topbar no-print justify-content-between gap-2">
@@ -88,15 +78,47 @@ function Topbar({ onToggleSidebar, showLoginModal, setShowLoginModal }) {
           </button>
         </div>
 
-        {/* Right Side: Shop pill, Notification bell, User menu — NO KSH badge */}
         <div className="d-flex align-items-center gap-2 gap-md-3">
-          <div
-            className="d-none d-sm-inline-flex align-items-center gap-2 px-3 py-1 rounded-3 border bg-white"
-            style={{ borderColor: '#E2E8F0', fontSize: '0.84rem', fontWeight: 600, color: '#0F172A' }}
-          >
-            <i className="bi bi-shop text-primary" />
-            <span>{settings.shop_name || 'BizPoa POS'}</span>
-            {settings.location ? <span className="text-muted fw-normal">— {settings.location}</span> : null}
+          {/* Active Shop Pill + Switcher (when user has multiple shops) */}
+          <div className="position-relative d-none d-sm-block">
+            <button
+              type="button"
+              className="btn btn-light border bg-white d-inline-flex align-items-center gap-2 px-3 py-1 rounded-3"
+              style={{ borderColor: '#E2E8F0', fontSize: '0.84rem', fontWeight: 600, color: '#0F172A' }}
+              onClick={() => shops.length > 1 && setShowShopMenu((prev) => !prev)}
+            >
+              <i className="bi bi-shop text-primary" />
+              <span>{settings.shop_name || 'BizPoa POS'}</span>
+              {settings.location ? <span className="text-muted fw-normal">— {settings.location}</span> : null}
+              {shops.length > 1 && <i className="bi bi-chevron-down small text-muted" />}
+            </button>
+
+            {showShopMenu && shops.length > 1 && (
+              <div
+                className="position-absolute end-0 mt-2 bg-white border rounded-3 shadow py-1"
+                style={{ minWidth: 220, zIndex: 1060, borderColor: '#E2E8F0' }}
+              >
+                <div className="px-3 py-1 text-uppercase text-muted fw-bold" style={{ fontSize: '0.66rem' }}>
+                  Switch Shop
+                </div>
+                {shops.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`dropdown-item small fw-semibold py-1.5 px-3 d-flex justify-content-between align-items-center ${
+                      s.id === activeShopId ? 'text-primary' : ''
+                    }`}
+                    onClick={() => {
+                      switchShop(s.id);
+                      setShowShopMenu(false);
+                    }}
+                  >
+                    <span className="text-truncate">{s.name}</span>
+                    {s.id === activeShopId && <i className="bi bi-check2 text-primary" />}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <button
@@ -184,59 +206,55 @@ function Topbar({ onToggleSidebar, showLoginModal, setShowLoginModal }) {
               >
                 {initials}
               </span>
-              <span className="fw-semibold small d-none d-sm-inline">{user ? user.username : 'Account'}</span>
+              <span className="fw-semibold small d-none d-sm-inline">{displayName}</span>
               <i className="bi bi-chevron-down small text-muted" />
             </button>
 
             {showUserMenu && (
               <div
                 className="position-absolute end-0 mt-2 bg-white border rounded-3 shadow py-2"
-                style={{ minWidth: 190, zIndex: 1060, borderColor: '#E2E8F0' }}
+                style={{ minWidth: 205, zIndex: 1060, borderColor: '#E2E8F0' }}
               >
-                {user ? (
-                  <>
-                    <div className="px-3 py-1 border-bottom mb-1">
-                      <div className="fw-bold small">{user.username}</div>
-                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                        {user.is_staff ? 'Shop Administrator' : 'Cashier'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="dropdown-item small py-1.5 px-3"
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        setShowShiftModal(true);
-                      }}
-                    >
-                      <i className="bi bi-clock-history me-2" />
-                      {activeShift ? `Close Shift #${activeShift.id}` : 'Start Shift'}
-                    </button>
-                    <button
-                      type="button"
-                      className="dropdown-item small py-1.5 px-3 text-danger"
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        logout();
-                      }}
-                    >
-                      <i className="bi bi-box-arrow-left me-2" />
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className="dropdown-item small py-1.5 px-3 fw-semibold"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      setShowLoginModal(true);
-                    }}
+                <div className="px-3 py-1 border-bottom mb-1">
+                  <div className="fw-bold small">{displayName}</div>
+                  <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                    {roleLabel}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dropdown-item small py-1.5 px-3"
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    setShowShiftModal(true);
+                  }}
+                >
+                  <i className="bi bi-clock-history me-2" />
+                  {activeShift ? `Close Shift #${activeShift.id}` : 'Start Shift'}
+                </button>
+                {user?.is_staff && (
+                  <a
+                    href={backendAdminUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="dropdown-item small py-1.5 px-3"
+                    onClick={() => setShowUserMenu(false)}
                   >
-                    <i className="bi bi-person-circle me-2 text-primary" />
-                    Sign In
-                  </button>
+                    <i className="bi bi-shield-lock me-2" />
+                    Shop Backend Admin
+                  </a>
                 )}
+                <button
+                  type="button"
+                  className="dropdown-item small py-1.5 px-3 text-danger"
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    logout();
+                  }}
+                >
+                  <i className="bi bi-box-arrow-left me-2" />
+                  Logout
+                </button>
               </div>
             )}
           </div>
@@ -294,57 +312,6 @@ function Topbar({ onToggleSidebar, showLoginModal, setShowLoginModal }) {
                   </button>
                   <button type="submit" className={`btn ${activeShift ? 'btn-danger' : 'btn-primary'}`} disabled={savingShift}>
                     {savingShift ? 'Saving...' : activeShift ? 'End Shift' : 'Start Shift'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Account Login Modal */}
-      {showLoginModal && (
-        <div className="modal d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(11,34,57,0.5)' }}>
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content rounded-4 border-0 shadow">
-              <div className="modal-header border-0 pb-0">
-                <h5 className="modal-title fw-bold">Sign In to BizPoa POS</h5>
-                <button type="button" className="btn-close" onClick={() => setShowLoginModal(false)} />
-              </div>
-              <form onSubmit={handleLoginSubmit}>
-                <div className="modal-body">
-                  <p className="small text-muted mb-3">
-                    Sign in with your BizPoa POS username and password.
-                  </p>
-                  {loginError && <div className="alert alert-danger py-2 small">{loginError}</div>}
-                  <div className="mb-3">
-                    <label className="form-label small fw-semibold">Username</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={loginUsername}
-                      onChange={(e) => setLoginUsername(e.target.value)}
-                      required
-                      autoFocus
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="form-label small fw-semibold">Password</label>
-                    <input
-                      type="password"
-                      className="form-control"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="modal-footer border-0 pt-0">
-                  <button type="button" className="btn btn-light" onClick={() => setShowLoginModal(false)}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn btn-primary px-4 fw-semibold" disabled={loggingIn}>
-                    {loggingIn ? 'Signing in...' : 'Sign In'}
                   </button>
                 </div>
               </form>

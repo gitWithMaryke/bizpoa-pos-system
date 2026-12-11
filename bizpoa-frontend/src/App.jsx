@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { usePos } from './context/PosContext';
+import LoginScreen from './components/LoginScreen';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import DashboardPage from './pages/DashboardPage';
@@ -14,22 +16,34 @@ import SuppliersPage from './pages/SuppliersPage';
 import ReceivingPage from './pages/ReceivingPage';
 
 function App() {
+  const { user, authChecked } = usePos();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showLoginModal, setShowLoginModal] = useState(false);
+
+  if (!authChecked) {
+    return (
+      <div className="min-vh-100 d-flex align-items-center justify-content-center" style={{ backgroundColor: '#F1F5F9' }}>
+        <div className="text-center text-muted">
+          <div className="spinner-border text-primary mb-2" />
+          <div className="small fw-semibold">Loading BizPoa POS...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginScreen />;
+  }
 
   return (
     <div className="bizpoa-layout">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        onOpenLogin={() => setShowLoginModal(true)}
       />
 
       <div className="bizpoa-main-wrap">
         <Topbar
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
-          showLoginModal={showLoginModal}
-          setShowLoginModal={setShowLoginModal}
         />
 
         <main className="bizpoa-content">

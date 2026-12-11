@@ -3,7 +3,7 @@ import api from '../services/api';
 import { usePos } from '../context/PosContext';
 
 function SettingsPage() {
-  const { settings, setSettings, refreshContext, shopVersion } = usePos();
+  const { settings, setSettings, shops, activeShopId, switchShop, user, refreshContext, shopVersion } = usePos();
   const [form, setForm] = useState(settings);
   const [mpesaLogs, setMpesaLogs] = useState([]);
   const [savedMsg, setSavedMsg] = useState('');
@@ -13,6 +13,22 @@ function SettingsPage() {
   const [testAmount, setTestAmount] = useState('1');
   const [stkResult, setStkResult] = useState('');
   const [sendingStk, setSendingStk] = useState(false);
+
+  // Super-Admin: Create New Shop & Owner Account
+  const [newShop, setNewShop] = useState({
+    shop_name: '',
+    location: '',
+    phone: '',
+    mpesa_paybill: '174379',
+    mpesa_till_number: '',
+    username: '',
+    password: '',
+  });
+  const [creatingShop, setCreatingShop] = useState(false);
+  const [shopMsg, setShopMsg] = useState('');
+  const [shopError, setShopError] = useState('');
+
+  const backendAdminUrl = (api.defaults.baseURL || 'http://127.0.0.1:8000/api/').replace(/\/api\/?$/, '/admin/');
 
   useEffect(() => {
     setForm(settings);
@@ -64,6 +80,33 @@ function SettingsPage() {
       setStkResult(err.response?.data?.detail || 'Failed to send Daraja STK Push.');
     } finally {
       setSendingStk(false);
+    }
+  };
+
+  const handleCreateShopAccount = async (e) => {
+    e.preventDefault();
+    setCreatingShop(true);
+    setShopMsg('');
+    setShopError('');
+    try {
+      const res = await api.post('shops/create-account/', newShop);
+      setShopMsg(
+        `Created shop "${res.data.shop.name}" with shop-only backend & frontend account "${res.data.user.username}".`
+      );
+      setNewShop({
+        shop_name: '',
+        location: '',
+        phone: '',
+        mpesa_paybill: '174379',
+        mpesa_till_number: '',
+        username: '',
+        password: '',
+      });
+      await refreshContext();
+    } catch (err) {
+      setShopError(err.response?.data?.detail || 'Could not create shop account.');
+    } finally {
+      setCreatingShop(false);
     }
   };
 
@@ -268,6 +311,138 @@ function SettingsPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Shops & Accounts */}
+      <div className="bizpoa-card p-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h6 className="fw-bold mb-0">Shops &amp; Backend Access</h6>
+            <small className="text-muted">
+              Each shop owner can sign in on the frontend and open their shop-only Backend Admin portal (super-admin tools are disabled for shop accounts).
+            </small>
+          </div>
+          {user?.is_staff && (
+            <a
+              href={backendAdminUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+            >
+              <i className="bi bi-shield-lock me-1" /> Open Backend Admin
+            </a>
+          )}
+        </div>
+
+        {shops.length > 0 && (
+          <div className="d-flex flex-wrap gap-2 mb-3">
+            {shops.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+                  s.id === activeShopId ? 'btn-primary' : 'btn-light border'
+                }`}
+                onClick={() => switchShop(s.id)}
+              >
+                {s.name} {s.owner_username ? `(${s.owner_username})` : ''}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {user?.is_superuser ? (
+          <form onSubmit={handleCreateShopAccount} className="border-top pt-3">
+            <h6 className="fw-bold small text-uppercase text-muted mb-3">Register New Shop &amp; Owner Account</h6>
+            {shopMsg && (
+              <div className="alert py-2 small border-0" style={{ backgroundColor: '#CCFBF1', color: '#0F766E' }}>
+                {shopMsg}
+              </div>
+            )}
+            {shopError && <div className="alert alert-danger py-2 small">{shopError}</div>}
+            <div className="row g-2">
+              <div className="col-md-4">
+                <label className="form-label small fw-semibold">Shop Name</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="e.g. Verom Mini-Mart"
+                  value={newShop.shop_name}
+                  onChange={(e) => setNewShop({ ...newShop, shop_name: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-semibold">Location</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="e.g. Thika"
+                  value={newShop.location}
+                  onChange={(e) => setNewShop({ ...newShop, location: e.target.value })}
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-semibold">Shop Phone</label>
+                <input
+                  type="tel"
+                  className="form-control form-control-sm mono-num"
+                  placeholder="0722000111"
+                  value={newShop.phone}
+                  onChange={(e) => setNewShop({ ...newShop, phone: e.target.value })}
+                />
+              </div>
+              <div className="col-md-3">
+                <label className="form-label small fw-semibold">Owner Username</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="e.g. verom"
+                  value={newShop.username}
+                  onChange={(e) => setNewShop({ ...newShop, username: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="col-md-3">
+                <label className="form-label small fw-semibold">Owner Password</label>
+                <input
+                  type="password"
+                  className="form-control form-control-sm"
+                  placeholder="Minimum 6 chars"
+                  value={newShop.password}
+                  onChange={(e) => setNewShop({ ...newShop, password: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="col-md-3">
+                <label className="form-label small fw-semibold">M-Pesa Paybill</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm mono-num"
+                  value={newShop.mpesa_paybill}
+                  onChange={(e) => setNewShop({ ...newShop, mpesa_paybill: e.target.value })}
+                />
+              </div>
+              <div className="col-md-3">
+                <label className="form-label small fw-semibold">Buy Goods Till (Optional)</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm mono-num"
+                  placeholder="e.g. 5012345"
+                  value={newShop.mpesa_till_number}
+                  onChange={(e) => setNewShop({ ...newShop, mpesa_till_number: e.target.value })}
+                />
+              </div>
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm px-4 fw-semibold mt-3" disabled={creatingShop}>
+              {creatingShop ? 'Creating...' : 'Create Shop & Owner Account'}
+            </button>
+          </form>
+        ) : (
+          <div className="p-3 rounded-3 small text-muted" style={{ backgroundColor: '#F8FAFC' }}>
+            Signed in as a shop account. Only super-administrators can register additional shops.
+          </div>
+        )}
       </div>
     </div>
   );

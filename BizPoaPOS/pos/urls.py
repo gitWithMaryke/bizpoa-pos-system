@@ -23,5 +23,6 @@ urlpatterns = [
     path('mpesa/callback/', views.mpesa_callback_view, name='mpesa-callback'),
     path('mpesa/payments/', views.mpesa_payments_list, name='mpesa-payments'),
     path('auth/login/', views.auth_login_view, name='auth-login'),
+    path('auth/logout/', views.auth_logout_view, name='auth-logout'),
     path('auth/me/', views.auth_me_view, name='auth-me'),
 ]

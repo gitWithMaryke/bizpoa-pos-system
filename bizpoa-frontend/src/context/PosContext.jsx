@@ -22,6 +22,8 @@ export function PosProvider({ children }) {
     return saved ? Number(saved) : null;
   });
   const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
   const [activeShift, setActiveShift] = useState(null);
   const [globalSearch, setGlobalSearch] = useState('');
   const [cart, setCart] = useState([]);
@@ -32,6 +34,7 @@ export function PosProvider({ children }) {
   const [shopVersion, setShopVersion] = useState(0);
 
   const refreshStats = useCallback(async (thresholdOverride) => {
+    if (!localStorage.getItem('bizpoa_token')) return;
     try {
       const [productsRes, summaryRes] = await Promise.all([
         api.get('products/'),
@@ -49,15 +52,45 @@ export function PosProvider({ children }) {
   }, [settings.low_stock_threshold]);
 
   const refreshContext = useCallback(async () => {
+    const token = localStorage.getItem('bizpoa_token');
+    if (!token) {
+      setUser(null);
+      setShops([]);
+      setActiveShift(null);
+      setAuthChecked(true);
+      return;
+    }
+
     try {
-      const [meRes, settingsRes, shiftRes] = await Promise.all([
-        api.get('auth/me/'),
+      const meRes = await api.get('auth/me/');
+      const currentUser = meRes.data?.user || null;
+      const availableShops = meRes.data?.shops || [];
+
+      if (!currentUser) {
+        localStorage.removeItem('bizpoa_token');
+        localStorage.removeItem('bizpoa_shop_id');
+        setUser(null);
+        setShops([]);
+        setActiveShift(null);
+        setAuthChecked(true);
+        return;
+      }
+
+      setUser(currentUser);
+      setShops(availableShops);
+
+      if (availableShops.length > 0) {
+        const savedId = Number(localStorage.getItem('bizpoa_shop_id'));
+        const validSaved = availableShops.some((s) => s.id === savedId);
+        const chosenId = validSaved ? savedId : availableShops[0].id;
+        localStorage.setItem('bizpoa_shop_id', String(chosenId));
+        setActiveShopId(chosenId);
+      }
+
+      const [settingsRes, shiftRes] = await Promise.all([
         api.get('settings/'),
         api.get('shifts/current/'),
       ]);
-      setUser(meRes.data?.user || null);
-      const availableShops = meRes.data?.shops || [];
-      setShops(availableShops);
 
       if (settingsRes.data?.shop_id) {
         localStorage.setItem('bizpoa_shop_id', String(settingsRes.data.shop_id));
@@ -69,7 +102,15 @@ export function PosProvider({ children }) {
       setIsOnline(true);
     } catch (err) {
       console.error('Failed to load POS settings/shift:', err);
-      setIsOnline(false);
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        localStorage.removeItem('bizpoa_token');
+        localStorage.removeItem('bizpoa_shop_id');
+        setUser(null);
+        setShops([]);
+      }
+      setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : false);
+    } finally {
+      setAuthChecked(true);
     }
   }, [refreshStats]);
 
@@ -106,12 +147,16 @@ export function PosProvider({ children }) {
     async (username, password) => {
       const res = await api.post('auth/login/', { username, password });
       localStorage.setItem('bizpoa_token', res.data.token);
+      setAuthNotice('');
       setUser(res.data.user);
       const userShops = res.data.shops || [];
       setShops(userShops);
       if (userShops.length > 0) {
         localStorage.setItem('bizpoa_shop_id', String(userShops[0].id));
         setActiveShopId(userShops[0].id);
+      } else {
+        localStorage.removeItem('bizpoa_shop_id');
+        setActiveShopId(null);
       }
       setCart([]);
       await refreshContext();
@@ -122,13 +167,24 @@ export function PosProvider({ children }) {
   );
 
   const logout = useCallback(async () => {
+    try {
+      await api.post('auth/logout/');
+    } catch {
+      // Clear local session even if offline
+    }
     localStorage.removeItem('bizpoa_token');
     localStorage.removeItem('bizpoa_shop_id');
     setUser(null);
+    setShops([]);
+    setActiveShopId(null);
+    setActiveShift(null);
     setCart([]);
-    await refreshContext();
+    setLowStockCount(0);
+    setTodayIncome(0);
+    setTodaySalesCount(0);
+    setAuthNotice('You have been logged out successfully.');
     setShopVersion((v) => v + 1);
-  }, [refreshContext]);
+  }, []);
 
   const formatMoney = useCallback((amount) => {
     const num = Number(amount || 0);
@@ -181,6 +237,9 @@ export function PosProvider({ children }) {
         activeShopId,
         switchShop,
         user,
+        authChecked,
+        authNotice,
+        setAuthNotice,
         login,
         logout,
         activeShift,

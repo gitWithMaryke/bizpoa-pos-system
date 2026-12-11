@@ -50,6 +50,7 @@ from .serializers import (
     ShopSerializer,
     SupplierSerializer,
 )
+from .permissions import grant_shop_admin_access
 from .services import normalize_kenyan_phone, trigger_mpesa_stk_push
 
 
@@ -63,7 +64,7 @@ def _pct_change(current, previous):
 
 def _user_shops_queryset(user):
     qs = Shop.objects.filter(is_active=True)
-    if user and user.is_authenticated and not (user.is_staff or user.is_superuser):
+    if user and user.is_authenticated and not user.is_superuser:
         return qs.filter(Q(owner=user) | Q(staff=user)).distinct()
     return qs
 
@@ -161,10 +162,10 @@ class ShopViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='create-account')
     def create_account(self, request):
-        """Admin endpoint to create a shop and its owner user account in one step."""
-        if not (request.user.is_authenticated and request.user.is_staff):
+        """Super-admin endpoint to create a shop and its shop-scoped owner account in one step."""
+        if not (request.user.is_authenticated and request.user.is_superuser):
             return Response(
-                {'detail': 'Admin login is required to create shop accounts.'},
+                {'detail': 'Super-admin login is required to create shop accounts.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -183,7 +184,7 @@ class ShopViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if User.objects.filter(username=username).exists():
+        if User.objects.filter(username__iexact=username).exists():
             return Response(
                 {'detail': f'Username "{username}" already exists.'},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -202,6 +203,7 @@ class ShopViewSet(viewsets.ModelViewSet):
                 mpesa_transaction_type='CustomerBuyGoodsOnline' if mpesa_till_number else 'CustomerPayBillOnline',
             )
             shop.staff.add(user)
+            grant_shop_admin_access(user)
 
         return Response(
             {
@@ -1229,13 +1231,34 @@ def mpesa_payments_list(request):
 
 @api_view(['POST'])
 def auth_login_view(request):
-    username = request.data.get('username', '').strip()
+    identifier = request.data.get('username', '').strip()
     password = request.data.get('password', '')
-    user = authenticate(request, username=username, password=password)
+    if not identifier or not password:
+        return Response({'detail': 'Username and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    matched_user = (
+        User.objects.filter(username__iexact=identifier).first()
+        or User.objects.filter(email__iexact=identifier).first()
+    )
+    if matched_user and not matched_user.is_active:
+        return Response(
+            {'detail': 'This account is inactive. Please ask an administrator to activate it.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    login_username = matched_user.username if matched_user else identifier
+    user = authenticate(request, username=login_username, password=password)
     if not user:
         return Response({'detail': 'Invalid username or password.'}, status=status.HTTP_401_UNAUTHORIZED)
-    token, _ = Token.objects.get_or_create(user=user)
+
     shops = _user_shops_queryset(user).order_by('id')
+    if not user.is_superuser and not shops.exists():
+        return Response(
+            {'detail': 'No shop is assigned to this account yet. Ask an administrator to assign your shop in Backend Admin.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    token, _ = Token.objects.get_or_create(user=user)
     return Response({
         'token': token.key,
         'user': {
@@ -1249,10 +1272,17 @@ def auth_login_view(request):
     })
 
 
+@api_view(['POST'])
+def auth_logout_view(request):
+    if request.user.is_authenticated:
+        Token.objects.filter(user=request.user).delete()
+    return Response({'detail': 'Logged out successfully.'})
+
+
 @api_view(['GET'])
 def auth_me_view(request):
     if not request.user.is_authenticated:
-        return Response({'user': None, 'shops': ShopSerializer(Shop.objects.filter(is_active=True), many=True).data})
+        return Response({'user': None, 'shops': []})
     shops = _user_shops_queryset(request.user).order_by('id')
     return Response({
         'user': {

@@ -50,7 +50,7 @@ function DashboardPage() {
     low_stock_count: 0,
   };
 
-  const displayName = user?.username || 'Mary';
+  const displayName = user?.username || 'Shopkeeper';
   const shownSales = periodDays === '1' ? data.revenue_today : data.period_sales ?? data.revenue_today;
 
   return (

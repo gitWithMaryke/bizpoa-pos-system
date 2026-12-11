@@ -315,3 +315,61 @@ class BizPoaPosApiTests(TestCase):
 
         call_command('seed_pos')
         self.assertEqual(Product.objects.filter(shop=self.shop, barcode__startswith='6161100002').count(), 18)
+
+    def test_shop_owner_case_insensitive_login_logout_and_scoped_django_admin(self):
+        superadmin = User.objects.create_superuser('superadmin2', 'super2@bizpoa.co.ke', 'pass1234')
+        self.client.force_authenticate(user=superadmin)
+        res = self.client.post(
+            '/api/shops/create-account/',
+            {
+                'shop_name': 'Verom Shop',
+                'username': 'verom',
+                'password': 'VeromPass123!',
+                'location': 'Nakuru',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        verom_shop_id = res.json()['shop']['id']
+
+        verom = User.objects.get(username='verom')
+        self.assertTrue(verom.is_staff)
+        self.assertFalse(verom.is_superuser)
+        self.assertFalse(verom.has_perm('auth.view_user'))
+        self.assertFalse(verom.has_perm('pos.view_shopsetting'))
+        self.assertFalse(verom.has_perm('pos.add_shop'))
+        self.assertTrue(verom.has_perm('pos.view_product'))
+
+        # Case-insensitive login on API
+        self.client.force_authenticate(user=None)
+        login_res = self.client.post(
+            '/api/auth/login/',
+            {'username': 'Verom', 'password': 'VeromPass123!'},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, 200)
+        token = login_res.json()['token']
+        self.assertEqual(len(login_res.json()['shops']), 1)
+        self.assertEqual(login_res.json()['shops'][0]['id'], verom_shop_id)
+
+        # Shop owner cannot see default shop's products in API
+        verom_prods = self.client.get('/api/products/', HTTP_AUTHORIZATION=f'Token {token}')
+        self.assertEqual(verom_prods.status_code, 200)
+        self.assertEqual(len(verom_prods.json()), 0)
+
+        # Shop owner can log in to Django Admin (/admin/) for their shop only, not User or ShopSetting
+        from django.test import Client
+        web = Client()
+        self.assertTrue(web.login(username='verom', password='VeromPass123!'))
+        self.assertEqual(web.get('/admin/pos/product/').status_code, 200)
+        self.assertNotContains(web.get('/admin/pos/product/'), 'Steel Pan')
+        self.assertEqual(web.get('/admin/auth/user/').status_code, 403)
+        self.assertEqual(web.get('/admin/pos/shopsetting/').status_code, 403)
+
+        # Logout invalidates token
+        logout_res = self.client.post('/api/auth/logout/', {}, HTTP_AUTHORIZATION=f'Token {token}')
+        self.assertEqual(logout_res.status_code, 200)
+        me_after = self.client.get('/api/auth/me/', HTTP_AUTHORIZATION=f'Token {token}')
+        self.assertEqual(me_after.status_code, 401)
+        me_anon = self.client.get('/api/auth/me/')
+        self.assertIsNone(me_anon.json()['user'])
