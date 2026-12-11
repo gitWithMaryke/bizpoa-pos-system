@@ -6,6 +6,19 @@ import { getCategoryHue, getMonogram } from '../utils/productVisuals';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import ReceiptModal from '../components/ReceiptModal';
 
+function formatSaleDate(isoStr) {
+  if (!isoStr) return '—';
+  const date = new Date(isoStr);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 function ProductThumb({ product }) {
   const [imgFailed, setImgFailed] = useState(false);
   const hue = getCategoryHue(product.category_name || product.name);
@@ -644,7 +657,7 @@ function SalesPage() {
                             {sale.status}
                           </span>
                         </td>
-                        <td className="text-muted">{new Date(sale.created_at).toLocaleString()}</td>
+                        <td className="text-muted">{formatSaleDate(sale.created_at)}</td>
                         <td>
                           <button
                             type="button"

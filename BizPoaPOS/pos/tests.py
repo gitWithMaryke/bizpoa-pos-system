@@ -287,3 +287,31 @@ class BizPoaPosApiTests(TestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock, 14)
         self.assertEqual(self.product.supplier_id, sup_id)
+
+    def test_product_relative_image_url_and_seed_pos(self):
+        from django.core.management import call_command
+
+        create_res = self.client.post(
+            '/api/products/',
+            {
+                'name': 'Pembe Maize Flour 2kg',
+                'price': '160.00',
+                'cost_price': '140.00',
+                'stock': 20,
+                'category_name': 'Groceries',
+                'barcode': '616110000299',
+                'image_url': '/products/pembe-maize-flour-2kg.jpg',
+            },
+        )
+        self.assertEqual(create_res.status_code, 201)
+        self.assertEqual(create_res.json()['display_image'], '/products/pembe-maize-flour-2kg.jpg')
+
+        patch_res = self.client.patch(
+            f"/api/products/{create_res.json()['id']}/",
+            {'price': '165.00', 'image_url': '/products/jogoo-maize-flour-2kg.jpg'},
+        )
+        self.assertEqual(patch_res.status_code, 200)
+        self.assertEqual(patch_res.json()['display_image'], '/products/jogoo-maize-flour-2kg.jpg')
+
+        call_command('seed_pos')
+        self.assertEqual(Product.objects.filter(shop=self.shop, barcode__startswith='6161100002').count(), 18)

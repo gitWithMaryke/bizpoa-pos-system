@@ -1,13 +1,16 @@
 const CATEGORY_HUES = {
+  Groceries: '#059669',
+  'Fresh & Dairy': '#0284c7',
+  Beverages: '#0ea5e9',
+  'Personal Care': '#8b5cf6',
+  Household: '#14b8a6',
+  Stationery: '#d97706',
   Bowl: '#d97706',
   Pan: '#0f7b5a',
-  Beverages: '#0284c7',
   Electronics: '#7c3aed',
-  Groceries: '#059669',
   Staples: '#d97706',
   'Dairy & Eggs': '#0284c7',
   Drinks: '#e11d48',
-  Household: '#059669',
 };
 
 export function getMonogram(name = '') {

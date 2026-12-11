@@ -740,7 +740,7 @@ class SaleViewSet(viewsets.ModelViewSet):
                 s.tax_amount,
                 s.total_amount,
                 s.receipt_id or 'No transactionID',
-                s.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+                timezone.localtime(s.created_at).strftime('%Y-%m-%d %H:%M'),
             ])
         return response
 

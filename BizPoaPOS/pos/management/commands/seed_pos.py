@@ -42,7 +42,26 @@ class Command(BaseCommand):
             shop.owner = admin_user
             shop.save(update_fields=['owner'])
 
-        cat_names = ['Bowl', 'Pan', 'Beverages', 'Electronics', 'Groceries']
+        legacy_barcodes = [
+            '616110000101',
+            '616110000102',
+            '616110000103',
+            '616110000104',
+            '616110000105',
+            '616110000106',
+        ]
+        Product.objects.filter(shop=shop, barcode__in=legacy_barcodes).delete()
+        for legacy_cat in ('Bowl', 'Pan', 'Electronics'):
+            Category.objects.filter(shop=shop, name=legacy_cat, products__isnull=True).delete()
+
+        cat_names = [
+            'Groceries',
+            'Fresh & Dairy',
+            'Beverages',
+            'Personal Care',
+            'Household',
+            'Stationery',
+        ]
         categories = {}
         for name in cat_names:
             cat, _ = Category.objects.get_or_create(shop=shop, name=name)
@@ -50,76 +69,201 @@ class Command(BaseCommand):
 
         sample_products = [
             {
-                'name': 'Yellow Bowl',
-                'description': 'A yellow shiny brand new ceramic serving bowl',
-                'barcode': '616110000101',
-                'category': categories['Bowl'],
-                'tags': 'bowl,kitchen,ceramic',
-                'price': Decimal('200.00'),
-                'cost_price': Decimal('110.00'),
-                'stock': 17,
-                'image_url': 'https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=500&q=80',
-            },
-            {
-                'name': 'Non-Stick Pan',
-                'description': 'Black heavy-duty cooking pan for home & restaurant kitchens',
-                'barcode': '616110000102',
-                'category': categories['Pan'],
-                'tags': 'pan,cookware,kitchen',
-                'price': Decimal('500.00'),
-                'cost_price': Decimal('320.00'),
-                'stock': 2,
-                'image_url': '',
-            },
-            {
-                'name': 'Kenyan AA Coffee Beans (500g)',
-                'description': 'Single-origin roasted Arabica coffee beans',
-                'barcode': '616110000103',
-                'category': categories['Beverages'],
-                'tags': 'coffee,local,kenya',
-                'price': Decimal('850.00'),
-                'cost_price': Decimal('520.00'),
-                'stock': 24,
-                'image_url': 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=500&q=80',
-            },
-            {
-                'name': 'Wireless Barcode Scanner',
-                'description': '2.4GHz USB & Bluetooth handheld retail scanner',
-                'barcode': '616110000104',
-                'category': categories['Electronics'],
-                'tags': 'scanner,pos,hardware',
-                'price': Decimal('4200.00'),
-                'cost_price': Decimal('2900.00'),
-                'stock': 4,
-                'image_url': 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=500&q=80',
-            },
-            {
-                'name': 'Organic Acacia Honey (1kg)',
-                'description': 'Pure natural honey jar for Kenyan retail shelves',
-                'barcode': '616110000105',
+                'name': 'Pembe Maize Flour 2kg',
+                'description': 'Fortified white sifted maize meal flour (2kg packet)',
+                'barcode': '616110000201',
                 'category': categories['Groceries'],
-                'tags': 'honey,organic,grocery',
-                'price': Decimal('1250.00'),
-                'cost_price': Decimal('800.00'),
-                'stock': 14,
-                'image_url': 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=500&q=80',
+                'tags': 'flour,maize,unga,groceries',
+                'price': Decimal('160.00'),
+                'cost_price': Decimal('140.00'),
+                'stock': 30,
+                'image_url': '/products/pembe-maize-flour-2kg.jpg',
             },
             {
-                'name': 'Glass Serving Bowl Set',
-                'description': 'Clear tempered glass mixing and salad bowls (3 pcs)',
-                'barcode': '616110000106',
-                'category': categories['Bowl'],
-                'tags': 'bowl,glass,dining',
-                'price': Decimal('1450.00'),
-                'cost_price': Decimal('950.00'),
-                'stock': 9,
-                'image_url': 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=500&q=80',
+                'name': 'Jogoo Maize Flour 2kg',
+                'description': 'Jogoo fortified sifted white maize meal (2kg packet)',
+                'barcode': '616110000202',
+                'category': categories['Groceries'],
+                'tags': 'flour,maize,jogoo,groceries',
+                'price': Decimal('165.00'),
+                'cost_price': Decimal('145.00'),
+                'stock': 28,
+                'image_url': '/products/jogoo-maize-flour-2kg.jpg',
+            },
+            {
+                'name': 'White Sugar 1kg',
+                'description': 'Pure refined white cane sugar (1kg pack)',
+                'barcode': '616110000203',
+                'category': categories['Groceries'],
+                'tags': 'sugar,sweetener,groceries',
+                'price': Decimal('160.00'),
+                'cost_price': Decimal('145.00'),
+                'stock': 25,
+                'image_url': '/products/white-sugar-1kg.jpg',
+            },
+            {
+                'name': 'Rice 1kg',
+                'description': 'Long-grain aromatic white rice (1kg pack)',
+                'barcode': '616110000204',
+                'category': categories['Groceries'],
+                'tags': 'rice,staple,groceries',
+                'price': Decimal('190.00'),
+                'cost_price': Decimal('160.00'),
+                'stock': 24,
+                'image_url': '/products/rice-1kg.jpg',
+            },
+            {
+                'name': 'Cooking Oil 1L',
+                'description': 'Refined vegetable cooking oil (1 liter bottle)',
+                'barcode': '616110000205',
+                'category': categories['Groceries'],
+                'tags': 'oil,cooking,kitchen,groceries',
+                'price': Decimal('320.00'),
+                'cost_price': Decimal('280.00'),
+                'stock': 20,
+                'image_url': '/products/cooking-oil-1l.jpg',
+            },
+            {
+                'name': 'Salt 1kg',
+                'description': 'Iodized fine table salt (1kg pack)',
+                'barcode': '616110000206',
+                'category': categories['Groceries'],
+                'tags': 'salt,seasoning,groceries',
+                'price': Decimal('45.00'),
+                'cost_price': Decimal('35.00'),
+                'stock': 35,
+                'image_url': '/products/salt-1kg.jpg',
+            },
+            {
+                'name': 'Bread 400g',
+                'description': 'Fresh soft sliced white sandwich bread loaf (400g)',
+                'barcode': '616110000207',
+                'category': categories['Fresh & Dairy'],
+                'tags': 'bread,bakery,fresh,dairy',
+                'price': Decimal('65.00'),
+                'cost_price': Decimal('55.00'),
+                'stock': 18,
+                'image_url': '/products/bread-400g.jpg',
+            },
+            {
+                'name': 'Fresh Milk 500ml',
+                'description': 'Pasteurized whole fresh milk (500ml carton)',
+                'barcode': '616110000208',
+                'category': categories['Fresh & Dairy'],
+                'tags': 'milk,dairy,fresh',
+                'price': Decimal('55.00'),
+                'cost_price': Decimal('45.00'),
+                'stock': 32,
+                'image_url': '/products/fresh-milk-500ml.jpg',
+            },
+            {
+                'name': 'Eggs (tray of 30)',
+                'description': 'Farm fresh brown eggs (tray of 30)',
+                'barcode': '616110000209',
+                'category': categories['Fresh & Dairy'],
+                'tags': 'eggs,tray,fresh,dairy',
+                'price': Decimal('450.00'),
+                'cost_price': Decimal('400.00'),
+                'stock': 12,
+                'image_url': '/products/eggs-tray-30.jpg',
+            },
+            {
+                'name': 'Bottled Water 500ml',
+                'description': 'Pure still mineral drinking water (500ml bottle)',
+                'barcode': '616110000210',
+                'category': categories['Beverages'],
+                'tags': 'water,drink,beverages',
+                'price': Decimal('35.00'),
+                'cost_price': Decimal('25.00'),
+                'stock': 48,
+                'image_url': '/products/bottled-water-500ml.jpg',
+            },
+            {
+                'name': 'Soda 500ml',
+                'description': 'Chilled carbonated soft drink (500ml PET bottle)',
+                'barcode': '616110000211',
+                'category': categories['Beverages'],
+                'tags': 'soda,soft drink,beverages',
+                'price': Decimal('60.00'),
+                'cost_price': Decimal('45.00'),
+                'stock': 36,
+                'image_url': '/products/soda-500ml.jpg',
+            },
+            {
+                'name': 'Bar Soap',
+                'description': 'Multi-purpose laundry and bath bar soap',
+                'barcode': '616110000212',
+                'category': categories['Personal Care'],
+                'tags': 'soap,hygiene,personal care',
+                'price': Decimal('70.00'),
+                'cost_price': Decimal('55.00'),
+                'stock': 30,
+                'image_url': '/products/bar-soap.jpg',
+            },
+            {
+                'name': 'Toothpaste',
+                'description': 'Fresh mint fluoride cavity-protection toothpaste',
+                'barcode': '616110000213',
+                'category': categories['Personal Care'],
+                'tags': 'toothpaste,oral care,personal care',
+                'price': Decimal('130.00'),
+                'cost_price': Decimal('100.00'),
+                'stock': 22,
+                'image_url': '/products/toothpaste.jpg',
+            },
+            {
+                'name': 'Tissue Paper',
+                'description': 'Soft quilted toilet tissue paper roll',
+                'barcode': '616110000214',
+                'category': categories['Household'],
+                'tags': 'tissue,toilet paper,household',
+                'price': Decimal('50.00'),
+                'cost_price': Decimal('35.00'),
+                'stock': 40,
+                'image_url': '/products/tissue-paper.jpg',
+            },
+            {
+                'name': 'Washing Powder 1kg',
+                'description': 'High-foam stain-removing laundry detergent powder (1kg)',
+                'barcode': '616110000215',
+                'category': categories['Household'],
+                'tags': 'detergent,washing powder,laundry,household',
+                'price': Decimal('180.00'),
+                'cost_price': Decimal('150.00'),
+                'stock': 20,
+                'image_url': '/products/washing-powder-1kg.jpg',
+            },
+            {
+                'name': 'Exercise Book',
+                'description': 'Ruled school exercise notebook (A5)',
+                'barcode': '616110000216',
+                'category': categories['Stationery'],
+                'tags': 'book,notebook,school,stationery',
+                'price': Decimal('50.00'),
+                'cost_price': Decimal('35.00'),
+                'stock': 50,
+                'image_url': '/products/exercise-book.jpg',
+            },
+            {
+                'name': 'Bic Pen',
+                'description': 'Smooth-writing blue ballpoint pen',
+                'barcode': '616110000217',
+                'category': categories['Stationery'],
+                'tags': 'pen,bic,writing,stationery',
+                'price': Decimal('25.00'),
+                'cost_price': Decimal('15.00'),
+                'stock': 60,
+                'image_url': '/products/bic-pen.jpg',
             },
         ]
 
         created_products = []
         for pdata in sample_products:
-            prod, _ = Product.objects.get_or_create(shop=shop, barcode=pdata['barcode'], defaults={**pdata, 'shop': shop})
+            prod, _ = Product.objects.update_or_create(
+                shop=shop,
+                barcode=pdata['barcode'],
+                defaults={**pdata, 'shop': shop, 'is_active': True},
+            )
             created_products.append(prod)
 
         if Supplier.objects.filter(shop=shop).count() == 0:
@@ -143,7 +287,7 @@ class Command(BaseCommand):
                 supplier_name=sup.name,
                 reference_no='PO-2026-001',
                 currency='KSH',
-                total_amount=Decimal('2200.00'),
+                total_amount=Decimal('2800.00'),
                 payment_method='mpesa',
                 status='received',
                 recorded_by='admin',
@@ -152,9 +296,9 @@ class Command(BaseCommand):
                 purchase=purchase,
                 product=created_products[0],
                 product_name=created_products[0].name,
-                unit_cost=Decimal('110.00'),
+                unit_cost=Decimal('140.00'),
                 quantity=20,
-                line_total=Decimal('2200.00'),
+                line_total=Decimal('2800.00'),
             )
 
         if Expense.objects.filter(shop=shop).count() == 0:
@@ -181,14 +325,14 @@ class Command(BaseCommand):
             now = timezone.now()
             shift = Shift.objects.create(shop=shop, cashier_name='admin', opening_cash=Decimal('2000.00'), is_open=True)
             sample_orders = [
-                (0, 'cash', 'paid', 'CASH-2026112701', [(created_products[1], 1), (created_products[0], 1)]),
-                (0, 'mpesa', 'paid', 'UJK82910PL', [(created_products[2], 2)]),
-                (1, 'mpesa', 'paid', 'UJK82909XY', [(created_products[4], 1)]),
-                (2, 'cash', 'paid', 'CASH-991023', [(created_products[3], 1)]),
-                (3, 'cash', 'pending', '', [(created_products[5], 1)]),
-                (4, 'mpesa', 'paid', 'UJK82888AB', [(created_products[0], 3), (created_products[1], 1)]),
+                (0, 0, 15, 'cash', 'paid', 'CASH-2026112701', [(created_products[0], 2), (created_products[7], 2)]),
+                (0, 1, 42, 'mpesa', 'paid', 'UJK82910PL', [(created_products[4], 1), (created_products[2], 2)]),
+                (1, 3, 18, 'mpesa', 'paid', 'UJK82909XY', [(created_products[8], 1), (created_products[6], 2)]),
+                (2, 5, 27, 'cash', 'paid', 'CASH-991023', [(created_products[14], 2), (created_products[3], 1)]),
+                (3, 2, 11, 'cash', 'pending', '', [(created_products[12], 1), (created_products[13], 2)]),
+                (4, 4, 36, 'mpesa', 'paid', 'UJK82888AB', [(created_products[1], 3), (created_products[10], 2)]),
             ]
-            for days_ago, method, st, receipt, items in sample_orders:
+            for days_ago, hours_ago, mins_ago, method, st, receipt, items in sample_orders:
                 subtotal = sum(p.price * q for p, q in items)
                 total_cost = sum(p.cost_price * q for p, q in items)
                 sale = Sale.objects.create(
@@ -206,7 +350,9 @@ class Command(BaseCommand):
                     status=st,
                     receipt_id=receipt,
                 )
-                Sale.objects.filter(pk=sale.pk).update(created_at=now - timedelta(days=days_ago))
+                Sale.objects.filter(pk=sale.pk).update(
+                    created_at=now - timedelta(days=days_ago, hours=hours_ago, minutes=mins_ago)
+                )
                 for p, q in items:
                     SaleItem.objects.create(
                         sale=sale,
